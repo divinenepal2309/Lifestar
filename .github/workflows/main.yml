@@ -31,25 +31,28 @@ jobs:
         with:
           packages: platform-tools
 
+      - name: Extract LIFESTAR ZIP
+        run: |
+          unzip -q LIFESTAR_Starter_Project.zip -d extracted
+          echo "ZIP extracted successfully"
+          find extracted -maxdepth 4 -name gradlew
+
       - name: Find Android Project
         shell: bash
         run: |
-          GRADLEW=$(find . -type f -name gradlew -print -quit)
+          GRADLEW=$(find extracted -type f -name gradlew -print -quit)
 
           if [ -z "$GRADLEW" ]; then
-            echo "ERROR: gradlew file not found!"
-            echo "Repository folders:"
-            find . -maxdepth 4 -type f | head -200
+            echo "ERROR: gradlew not found inside ZIP"
+            find extracted -maxdepth 5 -type f | head -200
             exit 1
           fi
 
           ANDROID_DIR=$(dirname "$GRADLEW")
           echo "ANDROID_DIR=$ANDROID_DIR" >> "$GITHUB_ENV"
           chmod +x "$GRADLEW"
-          echo "Android project found: $ANDROID_DIR"
 
       - name: Build Debug APK
-        shell: bash
         run: |
           cd "$ANDROID_DIR"
           ./gradlew assembleDebug --stacktrace
@@ -58,6 +61,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: LIFESTAR-APK
-          path: '**/build/outputs/apk/debug/*.apk'
+          path: extracted/**/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
