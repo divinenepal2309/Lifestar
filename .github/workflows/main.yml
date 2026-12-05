@@ -31,18 +31,33 @@ jobs:
         with:
           packages: platform-tools
 
-      - name: Make Gradle executable
-        working-directory: android
-        run: chmod +x gradlew
+      - name: Find Android Project
+        shell: bash
+        run: |
+          GRADLEW=$(find . -type f -name gradlew -print -quit)
+
+          if [ -z "$GRADLEW" ]; then
+            echo "ERROR: gradlew file not found!"
+            echo "Repository folders:"
+            find . -maxdepth 4 -type f | head -200
+            exit 1
+          fi
+
+          ANDROID_DIR=$(dirname "$GRADLEW")
+          echo "ANDROID_DIR=$ANDROID_DIR" >> "$GITHUB_ENV"
+          chmod +x "$GRADLEW"
+          echo "Android project found: $ANDROID_DIR"
 
       - name: Build Debug APK
-        working-directory: android
-        run: ./gradlew assembleDebug --stacktrace
+        shell: bash
+        run: |
+          cd "$ANDROID_DIR"
+          ./gradlew assembleDebug --stacktrace
 
       - name: Upload LIFESTAR APK
         uses: actions/upload-artifact@v4
         with:
           name: LIFESTAR-APK
-          path: android/app/build/outputs/apk/debug/*.apk
+          path: '**/build/outputs/apk/debug/*.apk'
           if-no-files-found: error
           retention-days: 14
